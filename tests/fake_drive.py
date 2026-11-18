@@ -38,7 +38,7 @@ class FakeDrive(Drive):
             destino = self.base / fid
             shutil.copy(ruta_local, destino)
             datos = destino.read_bytes()
-            meta.update(size=str(len(datos)), md5Checksum=hashlib.md5(datos).hexdigest(),  # noqa: S324
+            meta.update(size=str(len(datos)), md5Checksum=hashlib.md5(datos, usedforsecurity=False).hexdigest(),
                         _local=destino)
         self.items[fid] = meta
         return fid

@@ -71,14 +71,19 @@ def ejecucion(db, modo: str):
     cuando la corrida falla. Entrega (id, contadores)."""
     ej_id = db.iniciar_ejecucion(modo)
     contadores = Counter()
+    error: BaseException | None = None
     try:
         yield ej_id, contadores
-    except Exception as exc:
-        db.cerrar_ejecucion(ej_id, contadores, "fallida", f"{type(exc).__name__}: {exc}")
+    except BaseException as exc:  # también interrupciones y salidas anticipadas
+        error = exc
         raise
-    estado = "exitosa" if contadores["errores"] == 0 else "con_errores"
-    db.cerrar_ejecucion(ej_id, contadores, estado, resumen(contadores))
-    log.info("Ejecución %s %s: %s", ej_id, estado, resumen(contadores))
+    finally:
+        if error is not None:
+            db.cerrar_ejecucion(ej_id, contadores, "fallida", f"{type(error).__name__}: {error}")
+        else:
+            estado = "exitosa" if contadores["errores"] == 0 else "con_errores"
+            db.cerrar_ejecucion(ej_id, contadores, estado, resumen(contadores))
+            log.info("Ejecución %s %s: %s", ej_id, estado, resumen(contadores))
 
 
 def resumen(c: Counter) -> str:

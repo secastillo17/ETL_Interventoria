@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: requirements-lock.txt
+      # Versiones fijas con huella (hash) y solo paquetes ya compilados (wheels),
+      # para no ejecutar scripts de instalación ni recibir versiones distintas.
+      - run: "pip install --only-binary=:all: --require-hashes -r requirements-lock.txt"
       - name: Procesar 01_ENTRADA
         run: python -m etl diario

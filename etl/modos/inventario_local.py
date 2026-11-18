@@ -21,17 +21,42 @@ IGNORAR = {"thumbs.db", "desktop.ini", ".ds_store"}
 
 
 def md5_de(ruta: Path) -> str:
-    h = hashlib.md5()  # noqa: S324  (se usa como huella, igual que Drive)
+    # md5 se usa solo como huella para comparar con la que calcula Google Drive,
+    # no como protección criptográfica.
+    h = hashlib.md5(usedforsecurity=False)
     with open(ruta, "rb") as f:
         for bloque in iter(lambda: f.read(1024 * 1024), b""):
             h.update(bloque)
     return h.hexdigest()
 
 
+def _validar_rutas(carpeta: Path, salida: Path) -> tuple[Path, Path]:
+    """Valida los argumentos de la línea de comandos antes de leer o escribir.
+
+    La carpeta a inventariar debe existir y ser un directorio. El CSV de salida
+    debe quedar dentro de la carpeta desde la que se corre el comando y no
+    dentro de la carpeta inventariada, para no escribir fuera de lo previsto.
+    """
+    base = Path.cwd().resolve()
+    carpeta = Path(carpeta).expanduser().resolve()
+    if not carpeta.is_dir():
+        raise ValueError(f"La carpeta a inventariar no existe o no es una carpeta: {carpeta}")
+    salida = (base / Path(salida)).resolve()
+    if salida.suffix.lower() != ".csv":
+        raise ValueError("El archivo de salida debe tener extensión .csv")
+    if not salida.is_relative_to(base):
+        raise ValueError(f"El archivo de salida debe quedar dentro de {base}")
+    if salida.is_relative_to(carpeta):
+        raise ValueError("El archivo de salida no puede quedar dentro de la carpeta inventariada")
+    return carpeta, salida
+
+
 def ejecutar(carpeta: Path, salida: Path) -> Path:
+    carpeta, salida = _validar_rutas(carpeta, salida)
     filas = []
-    for ruta in sorted(Path(carpeta).rglob("*")):
-        if not ruta.is_file() or ruta.name.lower() in IGNORAR or ruta.name.startswith("~$"):
+    for ruta in sorted(carpeta.rglob("*")):
+        if (ruta.is_symlink() or not ruta.is_file()
+                or ruta.name.lower() in IGNORAR or ruta.name.startswith("~$")):
             continue
         st = ruta.stat()
         try:

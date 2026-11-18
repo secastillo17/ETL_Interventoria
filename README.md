@@ -105,6 +105,20 @@ PEI_DATOS_REALES=/ruta/a/archivos python -m pytest      # agrega las pruebas con
 
 Los archivos reales de la empresa no se suben al repositorio (`tests/datos_reales/` está en `.gitignore`).
 
+## Dependencias
+
+`requirements.txt` define los rangos de versiones. Los flujos de GitHub Actions instalan desde `requirements-lock.txt`, que fija cada versión con su hash y se instala solo con paquetes ya compilados:
+
+```bash
+pip install --only-binary=:all: --require-hashes -r requirements-lock.txt
+```
+
+Para actualizar las versiones fijadas después de cambiar `requirements.txt`:
+
+```bash
+uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes -o requirements-lock.txt
+```
+
 ## Origen
 
 Los transformadores (`etl/transform/`) y el detector de tipo por contenido (`etl/sniffer.py`) vienen de la versión 2.4 del ETL local. Esta versión agrega la validación del estándar y la tabla maestra, el versionado, la escritura en Drive sin descargas, PostgreSQL, la migración, los respaldos y la ejecución en GitHub Actions.

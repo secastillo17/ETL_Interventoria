@@ -14,13 +14,26 @@ def test_txt_de_autocad_va_a_mediciones(tmp_path):
     assert revisar_coherencia("PRE", r)
 
 
-def test_inventario_marca_duplicados(tmp_path):
+def test_inventario_marca_duplicados(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     (tmp_path / "d" / "sub").mkdir(parents=True)
     cartera_txt(tmp_path / "d" / "a.txt")
     cartera_txt(tmp_path / "d" / "sub" / "a copia.txt")
     salida = inventario_local.ejecutar(tmp_path / "d", tmp_path / "inv.csv")
     filas = list(csv.DictReader(open(salida, encoding="utf-8-sig"), delimiter=";"))
     assert len(filas) == 2 and {f["duplicados"] for f in filas} == {"1"}
+
+
+def test_inventario_rechaza_rutas_no_validas(tmp_path, monkeypatch):
+    (tmp_path / "trabajo").mkdir()
+    (tmp_path / "d").mkdir()
+    monkeypatch.chdir(tmp_path / "trabajo")
+    with pytest.raises(ValueError):
+        inventario_local.ejecutar(tmp_path / "no_existe", "inv.csv")
+    with pytest.raises(ValueError):
+        inventario_local.ejecutar(tmp_path / "d", "../fuera.csv")
+    with pytest.raises(ValueError):
+        inventario_local.ejecutar(tmp_path / "d", "inv.txt")
 
 
 def test_carpetas_desde_tabla_maestra(drive, db):
